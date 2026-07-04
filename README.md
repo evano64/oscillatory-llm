@@ -50,4 +50,6 @@ python train_fr_100m_4l.py
 
 ## License
 
-MIT
+CC BY-NC-ND 4.0 — No commercial use, no derivatives, attribution required.
+
+See [LICENSE](LICENSE) for details.
