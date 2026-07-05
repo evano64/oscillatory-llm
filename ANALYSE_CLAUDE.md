@@ -1,6 +1,4 @@
-# Analyse approfondie de ton projet ONLM
-
-*Claude Fable 5 — juillet 2026*
+Claude Fable 5 — juillet 2026*
 
 ---
 
@@ -90,16 +88,6 @@ C'est le gros souci méthodologique :
 - **Infra** : ROCm + PyTorch sur RX 7900 XT, entraînement bfloat16, chunk processing — c'est du vrai travail d'ingénierie.
 - **L'analyse de génération** (diversité de tokens, taux de répétition) au-delà de la seule perplexité.
 - **Section 5.3 (Open Questions)** : la question "les fréquences apprises correspondent-elles à des unités linguistiques ?" est la piste la plus intéressante du projet.
-
----
-
-## 🎯 Feuille de route que je te suggère
-
-1. **Court terme** : ablation oscillateur vs. sans oscillateur, mêmes données/compute. C'est l'expérience qui décide de tout.
-2. **Repositionner ou renforcer le claim Kuramoto** (option 1 ou 2 du problème n°1).
-3. **Analyse spectrale** : plot l'histogramme des ω appris, calcule le paramètre d'ordre de synchronisation, regarde si ça corrèle avec des frontières de mots/phrases. Si oui, tu as un résultat vraiment nouveau, même à petite échelle.
-4. **Long contexte** : teste à 2k-8k tokens, là où ta récurrence a un avantage théorique.
-5. **Nettoyer** : LaTeX, références, nommage des modèles, licence.
 
 ---
 
