@@ -191,23 +191,36 @@ for step in range(start_step,N+1):
             log(f'  Checkpoint saved at step {step}')
         except Exception as e:log(f'  CKPT FAILED: {e}')
         try:
+            gen_metrics={'unique':[],'bigram':[],'trigram':[],'entropy':[]}
             with torch.no_grad():
-                for p_ in["La signification de la vie est","Il était une fois","Le chat est assis sur"]:
+                for p_ in["La signification de la vie est","Il était une fois","Le chat est assis sur","Bonjour tout le monde","L'intelligence artificielle"]:
                     out_ids=tok.encode(p_,return_tensors='pt').to(device)
-                    gen_toks=[]
-                    for _ in range(40):
+                    gen_toks=[];logits_all=[]
+                    for _ in range(120):
                         with torch.amp.autocast('cuda',enabled=False):
                             nxt=model(out_ids).float()
+                        logits_all.append(nxt[:,-1,:])
                         probs=torch.softmax(nxt[:,-1,:]/0.8,dim=-1)
                         v,_=torch.topk(probs,50);probs[probs<v[:,-1:]]=0;probs/=probs.sum(-1,keepdim=True)
                         ntx=torch.multinomial(probs,1);out_ids=torch.cat([out_ids,ntx],dim=1)
                         gen_toks.append(ntx.item())
-                    # FIX audit: metriques par prompt, dans la boucle
-                    unique=len(set(gen_toks))
+                    unique=len(set(gen_toks))/len(gen_toks)*100
                     bg=[(gen_toks[i],gen_toks[i+1])for i in range(len(gen_toks)-1)]
-                    rep=(1-len(set(bg))/max(len(bg),1))*100
+                    bigram=(1-len(set(bg))/max(len(bg),1))*100
+                    tg=[(gen_toks[i],gen_toks[i+1],gen_toks[i+2])for i in range(len(gen_toks)-2)]
+                    trigram=(1-len(set(tg))/max(len(tg),1))*100
+                    ent=torch.stack([F.softmax(lg,dim=-1)for lg in logits_all])
+                    entropy=-torch.sum(ent*torch.log(ent+1e-10),dim=-1).mean().item()
+                    gen_metrics['unique'].append(unique);gen_metrics['bigram'].append(bigram)
+                    gen_metrics['trigram'].append(trigram);gen_metrics['entropy'].append(entropy)
                     log(f'  >> "{p_}" -> {tok.decode(out_ids[0])}')
-                    log(f'     unique={unique}/40 bigram_repeat={rep:.0f}%')
+                    log(f'     uniq={unique:.0f}% bigram={bigram:.0f}% trigram={trigram:.0f}% entropy={entropy:.2f}')
+            avg_u=sum(gen_metrics['unique'])/len(gen_metrics['unique'])
+            avg_bg=sum(gen_metrics['bigram'])/len(gen_metrics['bigram'])
+            avg_tg=sum(gen_metrics['trigram'])/len(gen_metrics['trigram'])
+            avg_ent=sum(gen_metrics['entropy'])/len(gen_metrics['entropy'])
+            log(f'  GEN AVG: unique={avg_u:.1f}% bigram={avg_bg:.1f}% trigram={avg_tg:.1f}% entropy={avg_ent:.2f}')
+            json.dump({'step':step,'unique':avg_u,'bigram':avg_bg,'trigram':avg_tg,'entropy':avg_ent},open(f'{RESULT_DIR}/gen_metrics.json','w'))
         except Exception as e:log(f'  Gen: {e}')
         model.train()
 
